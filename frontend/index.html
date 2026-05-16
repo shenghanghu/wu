@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>悟 — 修行式AI交互</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700&family=ZCOOL+XiaoWei&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --gold: #c8a45c;
+            --gold-light: #e8d5a3;
+            --dark: #0a0a0f;
+            --dark-card: #12121a;
+            --dark-surface: #1a1a25;
+            --text: #d4d0c8;
+            --text-dim: #8a8578;
+            --red: #8b2020;
+            --red-glow: #ff3333;
+            --blue: #1a3a5c;
+            --blue-glow: #4488cc;
+            --green: #1a4a2a;
+            --green-glow: #44aa66;
+            --purple: #3a1a4a;
+            --purple-glow: #aa44cc;
+        }
+
+        body {
+            background: var(--dark);
+            color: var(--text);
+            font-family: 'Noto Serif SC', serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ===== 星空背景 ===== */
+        .stars {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .star {
+            position: absolute;
+            background: #fff;
+            border-radius: 50%;
+            animation: twinkle 3s infinite alternate;
+        }
+        @keyframes twinkle {
+            0% { opacity: 0.15; }
+            100% { opacity: 0.6; }
+        }
+
+        /* ===== 顶部栏 ===== */
+        .topbar {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 24px;
+            background: rgba(18,18,26,0.9);
+            border-bottom: 1px solid rgba(200,164,92,0.12);
+            backdrop-filter: blur(10px);
+        }
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .logo {
+            font-family: 'Ma Shan Zheng', cursive;
+            font-size: 2rem;
+            color: var(--gold);
+            text-shadow: 0 0 15px rgba(200,164,92,0.4);
+        }
+        .profile-mini {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 14px;
+            background: rgba(200,164,92,0.08);
+            border: 1px solid rgba(200,164,92,0.15);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .profile-mini:hover {
+            background: rgba(200,164,92,0.15);
+        }
+        .profile-mini .name {
+            font-family: 'Ma Shan Zheng', cursive;
+            font-size: 1rem;
+            color: var(--gold-light);
+        }
+        .profile-mini .realm {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+        }
+        .profile-mini .exp-mini {
+            width: 60px;
+            height: 4px;
+            background: rgba(200,164,92,0.15);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .profile-mini .exp-mini-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--gold), var(--gold-light));
+            border-radius: 2px;
+            transition: width 0.5s;
+        }
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .btn-icon {
+            width: 36px; height: 36px;
+            border-radius: 8px;
+            background: rgba(200,164,92,0.08);
+            border: 1px solid rgba(200,164,92,0.12);
+            color: var(--text-dim);
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        .btn-icon:hover {
+            background: rgba(200,164,92,0.2);
+            color: var(--gold);
+        }
+        .wisdom-count {
+            font-size: 0.7rem;
+            color: var(--gold);
+            background: rgba(200,164,92,0.15);
+            padding: 1px 6px;
+            border-radius: 10px;
+            margin-left: 2px;
+        }
+
+        /* ===== 主区域 ===== */
+        .main {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* ===== 对话区 ===== */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+            padding: 0 20px;
+        }
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            scroll-behavior: smooth;
+        }
+        .messages::-webkit-scrollbar { width: 4px; }
+        .messages::-webkit-scrollbar-track { background: transparent; }
+        .messages::-webkit-scrollbar-thumb { background: rgba(200,164,92,0.2); border-radius: 2px; }
+
+        .msg {
+            max-width: 80%;
+            padding: 12px 18px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            line-height: 1.8;
+            animation: msgIn 0.3s ease-out;
+            word-wrap: break-word;
+        }
+        @keyframes msgIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .msg-user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #1a3a5c, #1a4a6a);
+            color: #e0e8f0;
+            border-bottom-right-radius: 4px;
+        }
+        .msg-ai {
+            align-self: flex-start;
+            background: var(--dark-surface);
+            color: var(--text);
+            border: 1px solid rgba(200,164,92,0.08);
+            border-bottom-left-radius: 4px;
+        }
+        .msg-system {
+            align-self: center;
+            background: transparent;
+            color: var(--gold);
+            font-family: 'Ma Shan Zheng', cursive;
+            font-size: 1.1rem;
+            text-align: center;
+            padding: 10px 20px;
+        }
+        .msg-wisdom-tag {
+            display: inline-block;
+            padding: 1px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            margin-bottom: 6px;
+        }
+        .tag-gongfa { background: rgba(139,32,32,0.3); color: #ff6666; border: 1px solid rgba(139,32,32,0.4); }
+        .tag-shenbing { background: rgba(26,58,92,0.3); color: #66aaff; border: 1px solid rgba(26,58,92,0.4); }
+        .tag-xinfa { background: rgba(26,74,42,0.3); color: #66ff88; border: 1px solid rgba(26,74,42,0.4); }
+        .tag-zouhuo { background: rgba(58,26,74,0.3); color: #cc66ff; border: 1px solid rgba(58,26,74,0.4); }
+
+        .glitch { animation: glitch 0.15s infinite; }
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            25% { transform: translate(-2px, 1px); }
+            50% { transform: translate(2px, -1px); }
+            75% { transform: translate(-1px, -1px); }
+            100% { transform: translate(0); }
+        }
+
+        .enlighten-result {
+            background: var(--dark-card);
+            border: 1px solid rgba(200,164,92,0.2);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 8px;
+            animation: enlightenAppear 0.8s ease-out;
+        }
+        @keyframes enlightenAppear {
+            0% { opacity: 0; transform: scale(0.8); filter: blur(10px); }
+            60% { transform: scale(1.03); }
+            100% { opacity: 1; transform: scale(1); filter: blur(0); }
+        }
+        .enlighten-result .er-name {
+            font-family: 'Ma Shan Zheng', cursive;
+            font-size: 1.5rem;
+            color: var(--gold);
+            margin-bottom: 6px;
+        }
+        .enlighten-result .er-type {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+        .enlighten-result .er-desc {
+            font-size: 0.9rem;
+            color: var(--text);
+            line-height: 1.7;
+            margin-bottom: 10px;
+        }
+        .enlighten-result .er-thinking {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            font-style: italic;
+            border-left: 2px solid rgba(200,164,92,0.2);
+            padding-left: 10px;
+        }
+
+        .loading-dots {
+            display: inline-flex;
+            gap: 4px;
+            padding: 8px 0;
+        }
+        .loading-dots span {
+            width: 6px; height: 6px;
+            background: var(--gold);
+            border-radius: 50%;
+            animation: dotBounce 1.2s infinite;
+        }
+        .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes dotBounce {
+            0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+            40% { opacity: 1; transform: scale(1.2); }
+        }
+
+        /* ===== 输入区 ===== */
+        .input-area {
+            padding: 16px 0 20px;
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+        }
+        .input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+        .wisdom-prefix {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: rgba(200,164,92,0.1);
+            border: 1px solid rgba(200,164,92,0.2);
+            border-bottom: none;
+            border-radius: 10px 10px 0 0;
+            font-size: 0.8rem;
+            color: var(--gold);
+            font-family: 'Ma Shan Zheng', cursive;
+        }
+        .wisdom-prefix.active { display: flex; }
+        .wisdom-prefix .wp-remove {
+            cursor: pointer;
+            opacity: 0.6;
+            margin-left: auto;
+        }
+        .wisdom-prefix .wp-remove:hover { opacity: 1; }
+        #chatInput {
+            width: 100%;
+            background: var(--dark-surface);
+            border: 1px solid rgba(200,164,92,0.15);
+            border-radius: 10px;
+            padding: 14px 16px;
+            color: var(--text);
+            font-family: 'Noto Serif SC', serif;
+            font-size: 0.95rem;
+            outline: none;
+            resize: none;
+            min-height: 48px;
+            max-height: 120px;
+            transition: border-color 0.3s;
+        }
+        #chatInput:focus {
+            border-color: rgba(200,164,92,0.4);
+        }
+        #chatInput::placeholder { color: var(--text-dim); opacity: 0.4; }
+        #chatInput.has-wisdom {
+            border-radius: 0 10px 10px 10px;
+        }
+        .btn-send {
+            width: 48px; height: 48px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--gold), #a0803a);
+            color: var(--dark);
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-send:hover { transform: scale(1.05); box-shadow: 0 0 15px rgba(200,164,92,0.3); }
+        .btn-send:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .btn-enlighten {
+            height: 48px;
+            padding: 0 24px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #c8a45c, #a0803a);
+            color: var(--dark);
+            border: none;
+            font-family: 'Ma Shan Zheng', cursive;
+            font-size: 1.4rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+        .btn-enlighten:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(200,164,92,0.4);
+        }
+        .btn-enlighten:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+        .btn-enlighten.pulsing {
+            animation: btnPulse 1s ease-in-out infinite;
+        }
+        @keyframes btnPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(200,164,92,0.4); }
+            50% { box-shadow: 0 0 25px 5px rgba(200,164,92,0.2); }
+        }
+
+        /* ===== 功法选择弹窗 ===== */
+        .wisdom-picker {
+            display: none;
+            position: absolute;
+            bottom: 100%;
+            left: 0;
+            right: 0;
+            background: var(--dark-card);
+            border: 1px solid rgba(200,164,92,0.2);
+            border-radius: 10px;
+            margin-bottom: 6px;
+            max-height: 250px;
+            overflow-y: auto;
+            z-index: 50;
+            box-shadow: 0 -8px 30px rgba(0,0,0,0.5);
+        }
+        .wisdom-picker.active { display: block; }
+        .wisdom-picker .wp-item {
+            padding: 10px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: background 0.2s;
+            border-bottom: 1px solid rgba(200,164,92,0.05);
+        }
+        .wisdom-picker .wp-item:hover { background: rgba(200,164,92,0.1); }
+        .wisdom-picker .wp-item:last-child { border-bottom: none; }
+        .wisdom-picker .wp-item .wp-name {
+            font-family: 'Ma Shan Zheng', cursive;
+            font-size: 1rem;
+            color: var(--gold-light);
+        }
+        .wisdom-picker .wp-item .wp-type {
+            font-size: 0.65rem;
+            padding: 1px 6px;
+            border-radius: 3px;
+        }
+
+        /* ===== 侧边栏：功法阁 ===== */
+        .sidebar {
+            position: fixed;
+            top: 0; right: -400px;
+            width: 380px;
+            height: 100vh;
+            background: var(--dark-card);
+            border-left: 1px solid rgba(200,164,92,0.12);
+            z-index: 200;
+            transition: right 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -10px 0 40px rgba(0,0,0,0.5);
+        }
+        .sidebar.open { right: 0; }
+        .sidebar-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid rgba(200,164,92,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .sidebar-header h2 {
+            font-family: 'Ma Shan Zheng', cursive;
+            font-size: 1.5rem;
+            color: var(--gold);
+        }
+        .sidebar-close {
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            font-size: 1.3rem;
+            cursor: pointer;
+        }
+        .sidebar-close:hover { color: var(--gold); }
+        .sidebar-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+        .sidebar-body::-webkit-scrollbar { width: 4px; }
+        .sidebar-body::-webkit-scrollbar-thumb { background: rgba(200,164,92,0.2); border-radius: 2px; }
+
+        .w-card {
+            background: var(--dark-surface);
+            border: 1px solid rgba(200,164,92,0.1);
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 12px;
+            transition: all 0.3s;
+            position: relative;
+        }
+        .w-card:hover {
+            border-color: rgba(200,164,92,0.25);
+        }
+        .w-card .wc-type {
+            font-size: 0.7rem;
+            padding: 1px 8px;
+            border-radius: 4px;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+        .w-card .wc-name {
+            font-family: 'Ma Shan Zheng', cursive;
+            font-size: 1.3rem;
+            color: var(--gold-light);
+            margin-bottom: 6px;
+        }
+        .w-card .wc-desc {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+        .w-card .wc-level {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .w-card .wc-level-bar {
+            flex: 1;
+            height: 3px;
+            background: rgba(200,164,92,0.12);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .w-card .wc-level-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--gold), var(--gold-light));
+            border-radius: 2px;
+        }
+        .w-card .wc-level-text {
+            font-size: 0.7rem;
+            color: var(--gold);
+            font-family: 'Ma Shan Zheng', cursive;
+        }
+        .w-card .wc-delete {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            font-size: 0.9rem;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .w-card:hover .wc-delete { opacity: 0.6; }
+        .w-card .wc-delete:hover { opacity: 1; color: var(--red-glow); }
+        .sidebar-empty {
+            text-align: center;
+            color: var(--text-dim);
+            padding: 40px 20px;
+            font-size: 0.9rem;
+        }
+
+        /* ===== 设置弹窗 ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 300;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: var(--dark-card);
+            border: 1px solid rgba(200,164,92,0.2);
+            border-radius: 16px;
+            padding: 32px;
+            width: 420px;
+            max-width: 90vw;
+            animation: modalIn 0.3s ease-out;
+        }
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal h3 {
+            font-family: 'Ma Shan Zheng', cursive;
+            font-size: 1.5rem;
+            color: var(--gold);
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            margin-bottom: 6px;
+        }
+        .form-group input {
+            width: 100%;
+            background: var(--dark-surface);
+            border: 1px solid rgba(200,164,92,0.15);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: var(--text);
+            font-family: 'Noto Serif SC', serif;
+            font-size: 0.9rem;
+            outline: none;
+        }
+        .form-group input:focus { border-color: rgba(200,164,92,0.4); }
+        .form-group .hint {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            opacity: 0.6;
+            margin-top: 4px;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 24px;
+        }
+        .btn-primary {
+            flex: 1;
+            padding: 10px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--gold), #a0803a);
+            color: var(--dark);
+            border: none;
+            font-family: 'Noto Serif SC', serif;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-primary:hover { box-shadow: 0 0 15px rgba(200,164,92,0.3); }
+        .btn-secondary {
+            padding: 10px 20px;
+            border-radius: 8px;
+            background: rgba(200,164,92,0.08);
+            color: var(--text-dim);
+            border: 1px solid rgba(200,164,92,0.15);
+            font-family: 'Noto Serif SC', serif;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-secondary:hover { background: rgba(200,164,92,0.15); color: var(--text); }
+
+        /* ===== 名号弹窗 ===== */
+        .name-input-row {
+            display: flex;
+            gap: 10px;
+        }
+        .name-input-row input { flex: 1; }
+
+        /* ===== 侧边栏遮罩 ===== */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 190;
+        }
+        .sidebar-overlay.active { display: block; }
+
+        /* ===== 欢迎消息 ===== */
+        .welcome {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-dim);
+        }
+        .welcome .w-title {
+            font-family: 'Ma Shan Zheng', cursive;
+            font-size: 3rem;
+            color: var(--gold);
+            margin-bottom: 10px;
+        }
+        .welcome .w-sub {
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+        .welcome .w-hint {
+            font-size: 0.8rem;
+            opacity: 0.6;
+            line-height: 2;
+        }
+    </style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<!-- 顶部栏 -->
+<div class="topbar">
+    <div class="topbar-left">
+        <div class="logo">悟</div>
+        <div class="profile-mini" id="profileMini" title="点击修改名号">
+            <div>
+                <div class="name" id="profileName">无名修士</div>
+                <div class="realm" id="profileRealm">练气初期</div>
+            </div>
+            <div class="exp-mini"><div class="exp-mini-fill" id="expFill" style="width:0%"></div></div>
+        </div>
+    </div>
+    <div class="topbar-right">
+        <button class="btn-icon" id="btnWisdoms" title="功法阁">
+            📚 <span class="wisdom-count" id="wisdomCount">0</span>
+        </button>
+        <button class="btn-icon" id="btnSettings" title="设置">⚙️</button>
+    </div>
+</div>
+
+<!-- 主区域 -->
+<div class="main">
+    <div class="chat-area">
+        <div class="messages" id="messages">
+            <div class="welcome">
+                <div class="w-title">悟</div>
+                <div class="w-sub">修行式AI交互</div>
+                <div class="w-hint">
+                    与AI对话，点击「悟」产出功法<br>
+                    用 /功法名 消息 的方式出招<br>
+                    请先点击右上角 ⚙️ 配置AI
+                </div>
+            </div>
+        </div>
+        <div class="input-area">
+            <div class="input-wrapper">
+                <div class="wisdom-prefix" id="wisdomPrefix">
+                    <span id="wisdomPrefixName"></span>
+                    <span class="wp-remove" id="wisdomPrefixRemove">✕</span>
+                </div>
+                <div class="wisdom-picker" id="wisdomPicker"></div>
+                <textarea id="chatInput" rows="1" placeholder="输入消息，或输入 / 使用功法..."></textarea>
+            </div>
+            <button class="btn-send" id="btnSend" title="发送">➤</button>
+            <button class="btn-enlighten" id="btnEnlighten" title="从对话中悟出功法">悟</button>
+        </div>
+    </div>
+</div>
+
+<!-- 功法阁侧边栏 -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <h2>功法阁</h2>
+        <button class="sidebar-close" id="sidebarClose">✕</button>
+    </div>
+    <div class="sidebar-body" id="sidebarBody">
+        <div class="sidebar-empty">暂无功法，开始对话后点击「悟」</div>
+    </div>
+</div>
+
+<!-- 设置弹窗 -->
+<div class="modal-overlay" id="settingsModal">
+    <div class="modal">
+        <h3>AI 配置</h3>
+        <div class="form-group">
+            <label>Base URL</label>
+            <input type="text" id="cfgBaseUrl" placeholder="https://api.deepseek.com/v1">
+            <div class="hint">兼容OpenAI格式的API地址。Ollama填 http://localhost:11434/v1</div>
+        </div>
+        <div class="form-group">
+            <label>API Key</label>
+            <input type="password" id="cfgApiKey" placeholder="sk-...">
+            <div class="hint">Ollama可留空或填任意值</div>
+        </div>
+        <div class="form-group">
+            <label>Model</label>
+            <input type="text" id="cfgModel" placeholder="deepseek-chat">
+        </div>
+        <div class="modal-actions">
+            <button class="btn-secondary" id="cfgCancel">取消</button>
+            <button class="btn-primary" id="cfgSave">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- 名号弹窗 -->
+<div class="modal-overlay" id="nameModal">
+    <div class="modal">
+        <h3>修改修行名号</h3>
+        <div class="form-group">
+            <div class="name-input-row">
+                <input type="text" id="nameInput" placeholder="输入你的名号" maxlength="20">
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-secondary" id="nameCancel">取消</button>
+            <button class="btn-primary" id="nameSave">确定</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const API = '';
+
+// ===== 状态 =====
+let wisdoms = [];
+let profile = {};
+let currentWisdom = null; // 当前选中的功法名
+let isLoading = false;
+let isEnlightening = false;
+
+// ===== DOM =====
+const $messages = document.getElementById('messages');
+const $input = document.getElementById('chatInput');
+const $btnSend = document.getElementById('btnSend');
+const $btnEnlighten = document.getElementById('btnEnlighten');
+const $wisdomPrefix = document.getElementById('wisdomPrefix');
+const $wisdomPrefixName = document.getElementById('wisdomPrefixName');
+const $wisdomPicker = document.getElementById('wisdomPicker');
+const $sidebar = document.getElementById('sidebar');
+const $sidebarOverlay = document.getElementById('sidebarOverlay');
+const $sidebarBody = document.getElementById('sidebarBody');
+const $wisdomCount = document.getElementById('wisdomCount');
+
+// ===== 星空 =====
+(function initStars() {
+    const el = document.getElementById('stars');
+    for (let i = 0; i < 100; i++) {
+        const s = document.createElement('div');
+        s.className = 'star';
+        s.style.left = Math.random() * 100 + '%';
+        s.style.top = Math.random() * 100 + '%';
+        s.style.width = s.style.height = Math.random() * 2 + 0.5 + 'px';
+        s.style.animationDelay = Math.random() * 3 + 's';
+        s.style.animationDuration = Math.random() * 3 + 2 + 's';
+        el.appendChild(s);
+    }
+})();
+
+// ===== API 调用 =====
+async function api(path, opts = {}) {
+    const resp = await fetch(API + path, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts,
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || '请求失败');
+    return data;
+}
+
+// ===== 消息渲染 =====
+function addMsg(role, content, extra = {}) {
+    // 移除欢迎消息
+    const welcome = $messages.querySelector('.welcome');
+    if (welcome) welcome.remove();
+
+    const el = document.createElement('div');
+
+    if (role === 'system') {
+        el.className = 'msg msg-system';
+        el.innerHTML = content;
+    } else if (role === 'enlighten-result') {
+        el.className = 'msg msg-ai';
+        const w = extra.wisdom;
+        const typeClass = { '功法': 'tag-gongfa', '神兵利器': 'tag-shenbing', '心法': 'tag-xinfa', '走火入魔': 'tag-zouhuo' }[w.type] || 'tag-gongfa';
+        el.innerHTML = `
+            <div class="enlighten-result">
+                <span class="er-type ${typeClass}">${w.type}</span>
+                <div class="er-name">${escHtml(w.name)}</div>
+                <div class="er-desc">${escHtml(w.description)}</div>
+                <div class="er-thinking">${escHtml(w.thinking_process || '')}</div>
+            </div>
+        `;
+    } else if (role === 'user') {
+        el.className = 'msg msg-user';
+        el.textContent = content;
+    } else {
+        el.className = 'msg msg-ai';
+        let html = '';
+        if (extra.wisdom_name) {
+            const w = wisdoms.find(w => w.name === extra.wisdom_name);
+            const typeClass = w ? ({ '功法': 'tag-gongfa', '神兵利器': 'tag-shenbing', '心法': 'tag-xinfa', '走火入魔': 'tag-zouhuo' }[w.type] || 'tag-gongfa') : 'tag-gongfa';
+            html += `<div class="msg-wisdom-tag ${typeClass}">${escHtml(extra.wisdom_name)}</div><br>`;
+        }
+        const glitch = extra.is_glitch ? ' class="glitch"' : '';
+        html += `<span${glitch}>${escHtml(content)}</span>`;
+        el.innerHTML = html;
+    }
+
+    $messages.appendChild(el);
+    $messages.scrollTop = $messages.scrollHeight;
+    return el;
+}
+
+function addLoading() {
+    const el = document.createElement('div');
+    el.className = 'msg msg-ai';
+    el.innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+    $messages.appendChild(el);
+    $messages.scrollTop = $messages.scrollHeight;
+    return el;
+}
+
+function escHtml(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+
+// ===== 发送消息 =====
+async function sendMessage() {
+    const text = $input.value.trim();
+    if (!text || isLoading) return;
+
+    // 清除欢迎
+    const welcome = $messages.querySelector('.welcome');
+    if (welcome) welcome.remove();
+
+    // 解析功法
+    let wisdom_name = currentWisdom;
+    let displayText = text;
+
+    // 用户消息
+    addMsg('user', displayText);
+    $input.value = '';
+    clearWisdom();
+
+    isLoading = true;
+    $btnSend.disabled = true;
+    $btnEnlighten.disabled = true;
+    const loadingEl = addLoading();
+
+    try {
+        const data = await api('/api/chat', {
+            method: 'POST',
+            body: JSON.stringify({ message: text, wisdom_name }),
+        });
+        loadingEl.remove();
+
+        // 判断是否走火入魔（乱码效果）
+        const w = wisdom_name ? wisdoms.find(x => x.name === wisdom_name) : null;
+        const isGlitch = w && w.type === '走火入魔';
+
+        addMsg('assistant', data.reply, { wisdom_name, is_glitch: isGlitch });
+
+        // 刷新功法经验
+        if (wisdom_name) loadWisdoms();
+    } catch (e) {
+        loadingEl.remove();
+        addMsg('system', `❌ ${escHtml(e.message)}`);
+    }
+
+    isLoading = false;
+    $btnSend.disabled = false;
+    $btnEnlighten.disabled = false;
+}
+
+// ===== 悟 =====
+async function enlighten() {
+    if (isEnlightening || isLoading) return;
+    isEnlightening = true;
+    $btnEnlighten.disabled = true;
+    $btnEnlighten.classList.add('pulsing');
+    $btnEnlighten.textContent = '悟...';
+
+    addMsg('system', '悟...');
+
+    try {
+        const data = await api('/api/enlighten', { method: 'POST' });
+
+        // 更新profile
+        profile = data.profile;
+        updateProfileUI();
+
+        // 显示结果
+        addMsg('system', `✨ 悟出了！`);
+        addMsg('enlighten-result', '', { wisdom: data.wisdom });
+
+        // 刷新功法列表
+        await loadWisdoms();
+    } catch (e) {
+        addMsg('system', `❌ ${escHtml(e.message)}`);
+    }
+
+    $btnEnlighten.classList.remove('pulsing');
+    $btnEnlighten.textContent = '悟';
+    $btnEnlighten.disabled = false;
+    isEnlightening = false;
+}
+
+// ===== 功法选择 =====
+function showWisdomPicker() {
+    if (wisdoms.length === 0) {
+        $wisdomPicker.innerHTML = '<div style="padding:16px;text-align:center;color:var(--text-dim);font-size:0.85rem;">暂无功法，点击「悟」获取</div>';
+    } else {
+        $wisdomPicker.innerHTML = wisdoms.map(w => {
+            const typeClass = { '功法': 'tag-gongfa', '神兵利器': 'tag-shenbing', '心法': 'tag-xinfa', '走火入魔': 'tag-zouhuo' }[w.type] || 'tag-gongfa';
+            return `<div class="wp-item" data-name="${escHtml(w.name)}">
+                <span class="wp-type ${typeClass}">${w.type}</span>
+                <span class="wp-name">${escHtml(w.name)}</span>
+            </div>`;
+        }).join('');
+
+        $wisdomPicker.querySelectorAll('.wp-item').forEach(el => {
+            el.addEventListener('click', () => selectWisdom(el.dataset.name));
+        });
+    }
+    $wisdomPicker.classList.add('active');
+}
+
+function hideWisdomPicker() {
+    $wisdomPicker.classList.remove('active');
+}
+
+function selectWisdom(name) {
+    currentWisdom = name;
+    $wisdomPrefixName.textContent = '/' + name;
+    $wisdomPrefix.classList.add('active');
+    $input.classList.add('has-wisdom');
+    $input.placeholder = '输入消息...';
+    hideWisdomPicker();
+    $input.focus();
+}
+
+function clearWisdom() {
+    currentWisdom = null;
+    $wisdomPrefix.classList.remove('active');
+    $input.classList.remove('has-wisdom');
+    $input.placeholder = '输入消息，或输入 / 使用功法...';
+}
+
+// ===== 功法阁 =====
+async function loadWisdoms() {
+    try {
+        wisdoms = await api('/api/wisdoms');
+        $wisdomCount.textContent = wisdoms.length;
+        renderWisdomsSidebar();
+    } catch (e) {
+        console.error('加载功法失败:', e);
+    }
+}
+
+function renderWisdomsSidebar() {
+    if (wisdoms.length === 0) {
+        $sidebarBody.innerHTML = '<div class="sidebar-empty">暂无功法，开始对话后点击「悟」</div>';
+        return;
+    }
+    $sidebarBody.innerHTML = wisdoms.map(w => {
+        const typeClass = { '功法': 'tag-gongfa', '神兵利器': 'tag-shenbing', '心法': 'tag-xinfa', '走火入魔': 'tag-zouhuo' }[w.type] || 'tag-gongfa';
+        const expPercent = w.exp_to_next > 0 ? Math.min(100, (w.experience / w.exp_to_next) * 100) : 0;
+        return `<div class="w-card">
+            <button class="wc-delete" data-id="${w.id}" title="删除">✕</button>
+            <span class="wc-type ${typeClass}">${w.type}</span>
+            <div class="wc-name">${escHtml(w.name)}</div>
+            <div class="wc-desc">${escHtml(w.description)}</div>
+            <div class="wc-level">
+                <div class="wc-level-bar"><div class="wc-level-fill" style="width:${expPercent}%"></div></div>
+                <span class="wc-level-text">Lv.${w.level}</span>
+            </div>
+        </div>`;
+    }).join('');
+
+    $sidebarBody.querySelectorAll('.wc-delete').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            if (confirm('确定删除这个功法？')) {
+                try {
+                    await api(`/api/wisdoms/${btn.dataset.id}`, { method: 'DELETE' });
+                    await loadWisdoms();
+                } catch (e) {
+                    alert(e.message);
+                }
+            }
+        });
+    });
+}
+
+function openSidebar() {
+    $sidebar.classList.add('open');
+    $sidebarOverlay.classList.add('active');
+}
+function closeSidebar() {
+    $sidebar.classList.remove('open');
+    $sidebarOverlay.classList.remove('active');
+}
+
+// ===== 修行者 =====
+async function loadProfile() {
+    try {
+        profile = await api('/api/profile');
+        updateProfileUI();
+    } catch (e) {
+        console.error('加载profile失败:', e);
+    }
+}
+
+function updateProfileUI() {
+    document.getElementById('profileName').textContent = profile.name || '无名修士';
+    document.getElementById('profileRealm').textContent = profile.realm || '练气初期';
+    // 经验条：当前等级内的经验占比
+    const levelExp = profile.level * 100;
+    const currentLevelExp = profile.total_experience % levelExp;
+    const pct = levelExp > 0 ? Math.min(100, (currentLevelExp / levelExp) * 100) : 0;
+    document.getElementById('expFill').style.width = pct + '%';
+}
+
+// ===== 设置 =====
+async function loadConfig() {
+    try {
+        const cfg = await api('/api/config');
+        document.getElementById('cfgBaseUrl').value = cfg.base_url || '';
+        document.getElementById('cfgApiKey').value = '';
+        document.getElementById('cfgModel').value = cfg.model || '';
+        // 如果有api_key（脱敏的），placeholder提示
+        if (cfg.api_key) {
+            document.getElementById('cfgApiKey').placeholder = cfg.api_key + '（已保存，留空则不修改）';
+        }
+    } catch (e) {
+        console.error('加载配置失败:', e);
+    }
+}
+
+async function saveConfig() {
+    const base_url = document.getElementById('cfgBaseUrl').value.trim();
+    const api_key = document.getElementById('cfgApiKey').value.trim();
+    const model = document.getElementById('cfgModel').value.trim();
+    if (!base_url || !model) {
+        alert('Base URL 和 Model 不能为空');
+        return;
+    }
+    try {
+        await api('/api/config', {
+            method: 'POST',
+            body: JSON.stringify({ base_url, api_key, model }),
+        });
+        document.getElementById('settingsModal').classList.remove('active');
+        addMsg('system', '✅ AI配置已保存');
+    } catch (e) {
+        alert(e.message);
+    }
+}
+
+// ===== 输入监听 =====
+$input.addEventListener('input', () => {
+    // 自动调整高度
+    $input.style.height = 'auto';
+    $input.style.height = Math.min($input.scrollHeight, 120) + 'px';
+
+    // 检测 / 触发功法选择
+    const val = $input.value;
+    if (val === '/' || val === '、') {
+        showWisdomPicker();
+    } else if (!val.startsWith('/')) {
+        hideWisdomPicker();
+    }
+});
+
+$input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+    }
+});
+
+$btnSend.addEventListener('click', sendMessage);
+$btnEnlighten.addEventListener('click', enlighten);
+
+// 功法前缀移除
+document.getElementById('wisdomPrefixRemove').addEventListener('click', clearWisdom);
+
+// 功法阁
+document.getElementById('btnWisdoms').addEventListener('click', openSidebar);
+document.getElementById('sidebarClose').addEventListener('click', closeSidebar);
+$sidebarOverlay.addEventListener('click', closeSidebar);
+
+// 设置
+document.getElementById('btnSettings').addEventListener('click', () => {
+    loadConfig();
+    document.getElementById('settingsModal').classList.add('active');
+});
+document.getElementById('cfgCancel').addEventListener('click', () => {
+    document.getElementById('settingsModal').classList.remove('active');
+});
+document.getElementById('cfgSave').addEventListener('click', saveConfig);
+
+// 名号
+document.getElementById('profileMini').addEventListener('click', () => {
+    document.getElementById('nameInput').value = profile.name || '';
+    document.getElementById('nameModal').classList.add('active');
+});
+document.getElementById('nameCancel').addEventListener('click', () => {
+    document.getElementById('nameModal').classList.remove('active');
+});
+document.getElementById('nameSave').addEventListener('click', async () => {
+    const name = document.getElementById('nameInput').value.trim();
+    if (name) {
+        await api('/api/profile/name', {
+            method: 'POST',
+            body: JSON.stringify({ name }),
+        });
+        profile.name = name;
+        updateProfileUI();
+    }
+    document.getElementById('nameModal').classList.remove('active');
+});
+
+// 点击弹窗外部关闭
+document.querySelectorAll('.modal-overlay').forEach(el => {
+    el.addEventListener('click', (e) => {
+        if (e.target === el) el.classList.remove('active');
+    });
+});
+
+// ===== 初始化 =====
+loadProfile();
+loadWisdoms();
+</script>
+</body>
+</html>

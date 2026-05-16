@@ -1,0 +1,11 @@
+services:
+  wu:
+    build: .
+    container_name: wu-app
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data        # 持久化SQLite数据库
+    environment:
+      - TZ=Asia/Shanghai
+    restart: unless-stopped
